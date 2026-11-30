@@ -4,7 +4,6 @@
   flex-wrap: nowrap;
   justify-content: flex-start;
   align-items: stretch;
-  gap: 16px;
   min-height: 200px;
 }
 
@@ -15,11 +14,59 @@
 #main-cache-window {
     flex: 1 1 auto;
     background-color: lightgray;
-    border: dashed 2px;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: stretch;
 }
 
 #cache-parameter-toolbar {
 
+}
+#simulation-toolbar {
+    padding: 2%;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 1px;
+  margin: 0; 
+}
+
+#block-simulation-window {
+    background-color: white;
+    
+}
+
+#parameters {
+    padding: 1%;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 1px;
+  margin: 0; 
+  background-color: white;
+}
+
+.section-header {
+    padding: 2%;
+    margin: 0; 
+}
+
+.button {
+ border: solid 1px;
+ background-color: white;
+    color:black;
+
+}
+
+.button:hover{
+    background-color: black;
+    color:white;
 }
 
 .cache-block {

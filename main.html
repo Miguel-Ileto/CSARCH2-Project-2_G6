@@ -4,17 +4,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cache Simulator</title>
     <link href="style.css" rel="stylesheet" type="text/css" media="all">
+    <script src="scripts.js"></script>
 </head>
 <body>
     <h2>Cache Simulator</h2>
 <div id="main-container">
     <div id="main-memory-window">
-        <p>test2</p>
+        <div class="section-header">Main Memory</div>
     </div>
     <div id="main-cache-window">
-        <p>test1</p>
-        <div id="cache-parameter-toolbar">
+        <div class="section-header">Cache Memory</div>
+        <div id="simulation-toolbar">
+            <div class="button">
+                Start
+            </div>
+            <div class="button">
+                Pause
+            </div>
+            <div class="button">
+                Back
+            </div>
+            <div class="button">
+                Next
+            </div>
+            <div class="button">
+                Stop
+            </div>
+        </div>
+        <div id="block-simulation-window">
 
+        </div>
+        <div id="cache-parameter-toolbar">
+            <form id="parameters" onsubmit="sendParameters()">
+                <label for="nword"># words in a block: 2^</label>
+                <input type="number" id="nword" name="nword" min="1">
+                <label for="nblock"># cache blocks: 2^</label>
+                <input type="number" id="nblock" name="nblock" min="2">
+                <input type="submit" value="Set">
+            </form>
         </div>
     </div>
 </div>

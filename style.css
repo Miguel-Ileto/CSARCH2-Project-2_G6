@@ -1,0 +1,27 @@
+#main-container {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 200px;
+}
+
+#main-memory-window {
+    flex: 0 0 200px;
+}
+
+#main-cache-window {
+    flex: 1 1 auto;
+    background-color: lightgray;
+    border: dashed 2px;
+}
+
+#cache-parameter-toolbar {
+
+}
+
+.cache-block {
+
+}

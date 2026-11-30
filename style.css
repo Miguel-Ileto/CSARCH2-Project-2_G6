@@ -22,7 +22,15 @@
 }
 
 #cache-parameter-toolbar {
-
+    padding: 1%;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 1px;
+  margin: 0; 
+  background-color: white;
 }
 #simulation-toolbar {
     padding: 2%;
@@ -41,15 +49,7 @@
 }
 
 #parameters {
-    padding: 1%;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  align-items: stretch;
-  gap: 1px;
-  margin: 0; 
-  background-color: white;
+    
 }
 
 .section-header {
@@ -70,5 +70,6 @@
 }
 
 .cache-block {
-
+    padding: 5%;
+    border: solid 1px;
 }

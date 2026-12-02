@@ -2,12 +2,19 @@ let blockNum = 0;
 let wordNum = 0;
 let blocks = [];
 let simulationSteps = []; //Stores step-by-step snapshots for playback
+let viewMode = "";
+let index = 0;
 
 document.addEventListener("DOMContentLoaded", function () {
   const form = document.forms["parameters"];
   const simWindow = document.getElementById("block-simulation-window");
   const seqInput = document.getElementById("access-sequence");
   const memoryList = document.getElementById("memory-list");
+
+  document.getElementById("start-sim").disabled = true;
+  document.getElementById("back-step").disabled = true;
+  document.getElementById("forward-step").disabled = true;
+  document.getElementById("stop-reset").disabled = true;
 
   // Render the fixed 1024 Main Memory blocks on load
   function renderMainMemory() {
@@ -30,6 +37,58 @@ document.addEventListener("DOMContentLoaded", function () {
       return null;
     }
     return 2 ** nExp; // n = total cache blocks
+  }
+
+  //Clears Full Trace Log
+  function clearTraceLogSim(){
+    const traceLogs = document.getElementsByClassName("trace-log-sim");
+    while (traceLogs.length > 0){
+      traceLogs[0].remove();
+    }
+  }
+
+  function blockReset(){
+    for (let i = 0; i < blocks.length; i++){
+      blocks[i].innerHTML = `<strong>Block #${i}</strong><br>Empty`;
+    }
+  }
+
+  function addTraceLog(index){
+    const newLog = document.createElement("p");
+    newLog.className = "trace-log-sim";
+    newLog.textContent = "MM Block #" + simulationSteps[index].accessedBlock + " (" + ((simulationSteps[index].isHit) ? "True" : "False") + ") to Cache Block #" + simulationSteps[index].targetSlot;
+    document.getElementById("trace-log-output").appendChild(newLog);
+  }
+
+  function blockReplace(index){
+    blocks[simulationSteps[index].targetSlot].innerHTML = `<strong>Block #${simulationSteps[index].targetSlot}</strong><br>MM Block #` + simulationSteps[index].accessedBlock;
+  }
+
+  function updateStats(index){
+    const cacheTime = parseInt(form["cacheTime"].value, 10);
+    const memTime = parseInt(form["memTime"].value, 10);
+
+    const current = simulationSteps[index];
+    const hitRate = current.hits / current.stepNumber;
+    const missRate = 1 - hitRate;
+    const missPenalty = 0;
+    const aveMemoryAccess = 0;
+    
+    if (readPolicy === "load-through") {
+      // Load-through: check cache + fetch critical word from memory
+      missPenalty = cacheTime + memTime;
+    } else {
+      // Non-load-through: check cache + transfer entire block (W words) + deliver word from cache
+      missPenalty = cacheTime + wordNum * memTime + cacheTime;
+    }
+
+    aveMemoryAccess = hitRate * cacheTime + missRate * missPenalty;
+
+    const stats = document.createElement("p");
+    stats.className = "trace-log-sim";
+    stats.textContent = "Total Memory Access Count: " + current.stepNumber + "| Cache Hits: " + current.hits + "| Cache Misses: " + current.misses;
+    //Total memory access count; 2) Cache hit count; 3) Cache miss count; 4) Cache hit rate; 5) Cache miss rate; 6) Average Memory Access Time; 7) Total memory access time
+    document.getElementById("stats-output").appendChild(stats)
   }
 
   // Test Case A: Sequential (0 to 2n-1 twice)
@@ -237,6 +296,97 @@ document.addEventListener("DOMContentLoaded", function () {
       sequence: parsedSeq,
     });
 
+    document.getElementById("start-sim").disabled = false;
+
+    index = 0;
     console.log("Simulation Steps Computed:", simulationSteps);
   });
+
+  document.getElementById("start-sim").addEventListener("click", () => {
+    document.getElementById("submit-button").disabled = true;
+    document.getElementById("start-sim").disabled = true;
+    document.getElementById("stop-reset").disabled = false;
+
+    const simSteps = document.createElement("p");
+    simSteps.className = "trace-log-sim";
+    simSteps.textContent = "Simulation Begin:";
+    document.getElementById("trace-log-output").appendChild(simSteps);
+
+    if(form["viewMode"].value == "final"){
+      blockReset();
+
+      for (let i = 0; i < simulationSteps.length; i++){
+        addTraceLog(i);
+        blockReplace(i);
+      }
+
+      updateStats(simulationSteps.length - 1);
+
+      document.getElementById("back-step").disabled = true;
+      document.getElementById("forward-step").disabled = true;
+    }
+    else{
+      document.getElementById("back-step").disabled = false;
+      document.getElementById("forward-step").disabled = false;
+    }
+  });
+
+  document.getElementById("back-step").addEventListener("click", () => {
+    clearTraceLogSim();
+    blockReset();
+    index--;
+
+    const simSteps = document.createElement("p");
+    simSteps.className = "trace-log-sim";
+    simSteps.textContent = "Simulation Begin:";
+    document.getElementById("trace-log-output").appendChild(simSteps);
+
+    if (index == 0){
+      document.getElementById("back-step").disabled = true;
+    }
+    else {
+      for (let i = 0; i < index; i++){
+        addTraceLog(i);
+        blockReplace(i);
+      }
+
+      updateStats(index - 1);
+    }
+
+    document.getElementById("forward-step").disabled = false;
+  });
+
+  document.getElementById("forward-step").addEventListener("click", () => {
+    clearTraceLogSim();
+    blockReset();
+    index++;
+
+    const simSteps = document.createElement("p");
+    simSteps.className = "trace-log-sim";
+    simSteps.textContent = "Simulation Begin:";
+    document.getElementById("trace-log-output").appendChild(simSteps);
+
+    for (let i = 0; i < index; i++){
+      addTraceLog(i);
+      blockReplace(i);
+    }
+
+    updateStats(index - 1);
+
+    if (index == simulationSteps.length){
+      document.getElementById("forward-step").disabled = true;
+    }
+
+    document.getElementById("back-step").disabled = false;
+  });
+
+  document.getElementById("stop-reset").addEventListener("click", () => {
+    clearTraceLog();
+    blockReset();
+
+    document.getElementById("submit-button").disabled = false;
+    document.getElementById("back-step").disabled = true;
+    document.getElementById("forward-step").disabled = true;
+    document.getElementById("stop-reset").disabled = true;
+  })
 });

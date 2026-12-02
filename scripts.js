@@ -1,12 +1,27 @@
 let blockNum = 0;
 let wordNum = 0;
 let blocks = [];
+let simulationSteps = []; //Stores step-by-step snapshots for playback
 
 document.addEventListener("DOMContentLoaded", function () {
   const form = document.forms["parameters"];
   const simWindow = document.getElementById("block-simulation-window");
   const seqInput = document.getElementById("access-sequence");
+  const memoryList = document.getElementById("memory-list");
 
+  // Render the fixed 1024 Main Memory blocks on load
+  function renderMainMemory() {
+    if (!memoryList) return;
+    memoryList.innerHTML = "";
+    for (let i = 0; i < 1024; i++) {
+      const mmItem = document.createElement("div");
+      mmItem.id = `mm-block-${i}`;
+      mmItem.textContent = `MM Block #${i}`;
+      memoryList.appendChild(mmItem);
+    }
+  }
+  renderMainMemory();
+  
   // Helper validating and reading current block count n
   function getValidatedCacheBlocks() {
     const nExp = parseInt(form["nblock"].value, 10);
@@ -29,7 +44,6 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // Test Case B: Mid-repeat
-  // 0..n-1, then (0..2n-1) twice, then (n-1..0), then (2n-1..0) twice
   document.getElementById("btn-mid").addEventListener("click", () => {
     const n = getValidatedCacheBlocks();
     if (!n) return;
@@ -40,16 +54,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const fullRange = [];
     for (let i = 0; i < 2 * n; i++) fullRange.push(i);
 
-    const revFirstHalf = [...firstHalf].reverse();
-    const revFullRange = [...fullRange].reverse();
-
     const sequence = [
       ...firstHalf,
       ...fullRange,
       ...fullRange,
-      ...revFirstHalf,
-      ...revFullRange,
-      ...revFullRange,
+      ...[...firstHalf].reverse(),
+      ...[...fullRange].reverse(),
+      ...[...fullRange].reverse(),
     ];
     seqInput.value = sequence.join(", ");
   });
@@ -63,14 +74,121 @@ document.addEventListener("DOMContentLoaded", function () {
     seqInput.value = sequence.join(", ");
   });
 
-  // Form Submission & Input Validation
+  // Core Simulation Engine: FA + LRU / MRU & Read Policy Timing
+   function runSimulationEngine(config) {
+    const {
+      numCacheBlocks,
+      wordsPerBlock,
+      replacementPolicy, // LRU or MRU
+      readPolicy,        // non-load-through or load-through
+      cacheTime,
+      memTime,
+      sequence,
+    } = config;
+
+     // Cache slots: null = empty or { memBlock: number, lastUsed: number }
+    const cache = new Array(numCacheBlocks).fill(null);
+    const steps = [];
+
+    let hits = 0;
+    let misses = 0;
+    let totalCycles = 0;
+
+     sequence.forEach((memBlock, stepIndex) => {
+      let hitIndex = cache.findIndex(
+        (slot) => slot !== null && slot.memBlock === memBlock
+      );
+
+      let isHit = false;
+      let targetSlot = -1;
+      let evictedBlock = null;
+      let stepCycles = 0;
+
+      if (hitIndex !== -1) {
+        // --- CACHE HIT ---
+        isHit = true;
+        hits++;
+        targetSlot = hitIndex;
+        cache[hitIndex].lastUsed = stepIndex;
+
+        // Hit takes 1 cache access
+        stepCycles = cacheTime;
+      } else {
+        // --- CACHE MISS ---
+        isHit = false;
+        misses++;
+
+        // Check for an empty cache block first
+        const emptyIndex = cache.findIndex((slot) => slot === null);
+
+        if (emptyIndex !== -1) {
+          targetSlot = emptyIndex;
+        } else {
+          // Cache is full -> Apply FA + LRU or FA + MRU replacement
+          let chosenIndex = 0;
+          for (let i = 1; i < numCacheBlocks; i++) {
+            if (replacementPolicy === "LRU") {
+              // Smallest lastUsed timestamp = Least Recently Used
+              if (cache[i].lastUsed < cache[chosenIndex].lastUsed) {
+                chosenIndex = i;
+              }
+            } else {
+              // Largest lastUsed timestamp = Most Recently Used
+              if (cache[i].lastUsed > cache[chosenIndex].lastUsed) {
+                chosenIndex = i;
+              }
+            }
+          }
+          targetSlot = chosenIndex;
+          evictedBlock = cache[chosenIndex].memBlock;
+        }
+
+        // Place new block in cache
+        cache[targetSlot] = {
+          memBlock: memBlock,
+          lastUsed: stepIndex,
+        };
+
+        // Read Policy Miss Penalty Timing
+        if (readPolicy === "load-through") {
+          // Load-through: check cache + fetch critical word from memory
+          stepCycles = cacheTime + memTime;
+        } else {
+          // Non-load-through: check cache + transfer entire block (W words) + deliver word from cache
+          stepCycles = cacheTime + wordsPerBlock * memTime + cacheTime;
+        }
+      }
+
+      totalCycles += stepCycles;
+
+      // Save snapshot of this step
+      steps.push({
+        stepNumber: stepIndex + 1,
+        accessedBlock: memBlock,
+        isHit,
+        targetSlot,
+        evictedBlock,
+        stepCycles,
+        totalCycles,
+        hits,
+        misses,
+        // Deep copy cache state at this exact step
+        cacheSnapshot: cache.map((slot) => (slot ? { ...slot } : null)),
+      });
+    });
+
+    return steps;
+  }
+  
+  // Form Submission
   form.addEventListener("submit", (e) => {
     e.preventDefault();
 
     const wExp = parseInt(form["nword"].value, 10);
     const nExp = parseInt(form["nblock"].value, 10);
+    const cacheTime = parseInt(form["cacheTime"].value, 10);
+    const memTime = parseInt(form["memTime"].value, 10);
 
-    // Validate Minimums (min 2 words -> 2^1, min 4 blocks -> 2^2)
     if (isNaN(wExp) || wExp < 1) {
       alert("Block size must be at least 2 words (exponent >= 1).");
       return;
@@ -80,7 +198,6 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    // Validate Access Sequence (must be integers between 0 and 1023)
     const rawSeq = seqInput.value
       .split(",")
       .map((s) => s.trim())
@@ -95,13 +212,12 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    // Set Sizes & Clear Previous Cache Blocks
     wordNum = 2 ** wExp;
     blockNum = 2 ** nExp;
+
+    // Reset visual cache blocks
     simWindow.innerHTML = "";
     blocks = [];
-
-    // Render Fresh Cache Blocks
     for (let i = 0; i < blockNum; i++) {
       const newBlock = document.createElement("div");
       newBlock.className = "cache-block";
@@ -110,13 +226,17 @@ document.addEventListener("DOMContentLoaded", function () {
       blocks[i] = newBlock;
     }
 
-    console.log("Initialized:", {
-      blockNum,
-      wordNum,
-      policy: form["replacementPolicy"].value,
+    // Run simulation engine and save steps
+    simulationSteps = runSimulationEngine({
+      numCacheBlocks: blockNum,
+      wordsPerBlock: wordNum,
+      replacementPolicy: form["replacementPolicy"].value,
       readPolicy: form["readPolicy"].value,
-      viewMode: form["viewMode"].value,
+      cacheTime,
+      memTime,
       sequence: parsedSeq,
     });
+
+    console.log("Simulation Steps Computed:", simulationSteps);
   });
 });

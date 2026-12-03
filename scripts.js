@@ -4,6 +4,7 @@ let blocks = [];
 let simulationSteps = []; //Stores step-by-step snapshots for playback
 let viewMode = "";
 let index = 0;
+let playInterval = null;
 
 document.addEventListener("DOMContentLoaded", function () {
   const form = document.forms["parameters"];
@@ -293,100 +294,83 @@ document.addEventListener("DOMContentLoaded", function () {
       sequence: parsedSeq,
     });
 
+    pausePlayback();
+    clearTraceLogSim();
+    document.getElementById("stats-output").innerHTML = "";
+    document.getElementById("pause-sim").disabled = true;
+    
     document.getElementById("start-sim").disabled = false;
 
     index = 0;
     console.log("Simulation Steps Computed:", simulationSteps);
   });
 
-  document.getElementById("start-sim").addEventListener("click", () => {
-    document.getElementById("submit-button").disabled = true;
-    document.getElementById("start-sim").disabled = true;
-    document.getElementById("stop-reset").disabled = false;
-
-    const simSteps = document.createElement("p");
-    simSteps.className = "trace-log-sim";
-    simSteps.textContent = "Simulation Begin:";
-    document.getElementById("trace-log-output").appendChild(simSteps);
-
-    if(form["viewMode"].value == "final"){
-      blockReset();
-
-      for (let i = 0; i < simulationSteps.length; i++){
-        addTraceLog(i);
-        blockReplace(i);
-      }
-
-      updateStats(simulationSteps.length - 1);
-
-      document.getElementById("back-step").disabled = true;
-      document.getElementById("forward-step").disabled = true;
+   function pausePlayback() {
+    if (playInterval !== null) {
+      clearInterval(playInterval);
+      playInterval = null;
     }
-    else{
-      document.getElementById("back-step").disabled = false;
-      document.getElementById("forward-step").disabled = false;
-    }
-  });
+    document.getElementById("pause-sim").disabled = true;
+  }
 
-  document.getElementById("back-step").addEventListener("click", () => {
+  function renderUpToStep(currentCount) {
     clearTraceLogSim();
     blockReset();
-    index--;
 
     const simSteps = document.createElement("p");
     simSteps.className = "trace-log-sim";
     simSteps.textContent = "Simulation Begin:";
     document.getElementById("trace-log-output").appendChild(simSteps);
 
-    if (index == 0){
+    if (currentCount <= 0) {
+      document.getElementById("stats-output").innerHTML = "";
       document.getElementById("back-step").disabled = true;
-    }
-    else {
-      for (let i = 0; i < index; i++){
-        addTraceLog(i);
-        blockReplace(i);
-      }
-
-      updateStats(index - 1);
+      document.getElementById("forward-step").disabled = simulationSteps.length === 0;
+      return;
     }
 
-    document.getElementById("forward-step").disabled = false;
-  });
-
-  document.getElementById("forward-step").addEventListener("click", () => {
-    clearTraceLogSim();
-    blockReset();
-    index++;
-
-    const simSteps = document.createElement("p");
-    simSteps.className = "trace-log-sim";
-    simSteps.textContent = "Simulation Begin:";
-    document.getElementById("trace-log-output").appendChild(simSteps);
-
-    for (let i = 0; i < index; i++){
+    for (let i = 0; i < currentCount; i++) {
       addTraceLog(i);
       blockReplace(i);
     }
 
-    updateStats(index - 1);
+    updateStats(currentCount - 1);
 
-    if (index == simulationSteps.length){
+    const traceWindow = document.getElementById("trace-log-output");
+    traceWindow.scrollTop = traceWindow.scrollHeight;
+
+    document.getElementById("back-step").disabled = currentCount <= 0;
+    document.getElementById("forward-step").disabled = currentCount >= simulationSteps.length;
+  }
+
+  document.getElementById("pause-sim").disabled = true;
+
+  document.getElementById("start-sim").addEventListener("click", () => {
+    pausePlayback();
+    document.getElementById("submit-button").disabled = true;
+    document.getElementById("start-sim").disabled = true;
+    document.getElementById("stop-reset").disabled = false;
+
+    if (form["viewMode"].value === "final") {
+      index = simulationSteps.length;
+      renderUpToStep(index);
+      document.getElementById("back-step").disabled = true;
       document.getElementById("forward-step").disabled = true;
+    } else {
+      if (index >= simulationSteps.length) {
+        index = 0;
+      }
+      renderUpToStep(index);
+      document.getElementById("pause-sim").disabled = false;
+
+      playInterval = setInterval(() => {
+        index++;
+        renderUpToStep(index);
+
+        if (index >= simulationSteps.length) {
+          pausePlayback();
+          document.getElementById("start-sim").disabled = false;
+        }
+      }, 600);
     }
-
-    document.getElementById("back-step").disabled = false;
-  });
-
-   document.getElementById("stop-reset").addEventListener("click", () => {
-    clearTraceLogSim();
-    blockReset();
-    document.getElementById("stats-output").innerHTML = "";
-    index = 0;
-
-    document.getElementById("submit-button").disabled = false;
-    document.getElementById("start-sim").disabled = false;
-    document.getElementById("back-step").disabled = true;
-    document.getElementById("forward-step").disabled = true;
-    document.getElementById("stop-reset").disabled = true;
-  });
 });

@@ -374,3 +374,45 @@ document.addEventListener("DOMContentLoaded", function () {
       }, 600);
     }
 });
+document.getElementById("pause-sim").addEventListener("click", () => {
+    pausePlayback();
+    if (index < simulationSteps.length) {
+      document.getElementById("start-sim").disabled = false;
+    }
+  });
+
+  document.getElementById("back-step").addEventListener("click", () => {
+    pausePlayback();
+    if (index > 0) {
+      index--;
+      renderUpToStep(index);
+      document.getElementById("start-sim").disabled = false;
+    }
+  });
+
+  document.getElementById("forward-step").addEventListener("click", () => {
+    pausePlayback();
+    if (index < simulationSteps.length) {
+      index++;
+      renderUpToStep(index);
+      if (index < simulationSteps.length) {
+        document.getElementById("start-sim").disabled = false;
+      }
+    }
+  });
+
+  document.getElementById("stop-reset").addEventListener("click", () => {
+    pausePlayback();
+    clearTraceLogSim();
+    blockReset();
+    document.getElementById("stats-output").innerHTML = "";
+    index = 0;
+
+    document.getElementById("submit-button").disabled = false;
+    document.getElementById("start-sim").disabled = false;
+    document.getElementById("pause-sim").disabled = true;
+    document.getElementById("back-step").disabled = true;
+    document.getElementById("forward-step").disabled = true;
+    document.getElementById("stop-reset").disabled = true;
+  });
+});

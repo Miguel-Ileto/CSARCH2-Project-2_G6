@@ -47,11 +47,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  function blockReset(){
-    for (let i = 0; i < blocks.length; i++){
-      blocks[i].innerHTML = `<strong>Block #${i}</strong><br>Empty`;
-    }
+ function blockReset() {
+  for (let i = 0; i < blocks.length; i++) {
+    blocks[i].className = "cache-block";
+    blocks[i].innerHTML = `<strong>Block #${i}</strong><br>Empty`;
   }
+}
 
   function addTraceLog(index){
     const newLog = document.createElement("p");
@@ -60,36 +61,32 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("trace-log-output").appendChild(newLog);
   }
 
-  function blockReplace(index){
-    blocks[simulationSteps[index].targetSlot].innerHTML = `<strong>Block #${simulationSteps[index].targetSlot}</strong><br>MM Block #` + simulationSteps[index].accessedBlock;
+  function blockReplace(index) {
+  const step = simulationSteps[index];
+  blocks.forEach((b) => (b.className = "cache-block"));
+
+  const targetBlock = blocks[step.targetSlot];
+  targetBlock.classList.add(step.isHit ? "hit" : "miss");
+  targetBlock.innerHTML = `<strong>Block #${step.targetSlot}</strong><br>MM Block #${step.accessedBlock}<br><small>${step.isHit ? "HIT" : "MISS"}</small>`;
   }
 
-  function updateStats(index){
-    const cacheTime = parseInt(form["cacheTime"].value, 10);
-    const memTime = parseInt(form["memTime"].value, 10);
+ function updateStats(index) {
+  const current = simulationSteps[index];
+  const hitRate = (current.hits / current.stepNumber) * 100;
+  const missRate = (current.misses / current.stepNumber) * 100;
+  const aveMemoryAccess = current.totalCycles / current.stepNumber;
 
-    const current = simulationSteps[index];
-    const hitRate = current.hits / current.stepNumber;
-    const missRate = 1 - hitRate;
-    const missPenalty = 0;
-    const aveMemoryAccess = 0;
-    
-    if (readPolicy === "load-through") {
-      // Load-through: check cache + fetch critical word from memory
-      missPenalty = cacheTime + memTime;
-    } else {
-      // Non-load-through: check cache + transfer entire block (W words) + deliver word from cache
-      missPenalty = cacheTime + wordNum * memTime + cacheTime;
-    }
-
-    aveMemoryAccess = hitRate * cacheTime + missRate * missPenalty;
-
-    const stats = document.createElement("p");
-    stats.className = "trace-log-sim";
-    stats.textContent = "Total Memory Access Count: " + current.stepNumber + "| Cache Hits: " + current.hits + "| Cache Misses: " + current.misses;
-    //Total memory access count; 2) Cache hit count; 3) Cache miss count; 4) Cache hit rate; 5) Cache miss rate; 6) Average Memory Access Time; 7) Total memory access time
-    document.getElementById("stats-output").appendChild(stats)
-  }
+  const statsOutput = document.getElementById("stats-output");
+  statsOutput.innerHTML = `
+    <div><strong>1. Total Memory Accesses:</strong> ${current.stepNumber}</div>
+    <div><strong>2. Cache Hit Count:</strong> ${current.hits}</div>
+    <div><strong>3. Cache Miss Count:</strong> ${current.misses}</div>
+    <div><strong>4. Cache Hit Rate:</strong> ${hitRate.toFixed(2)}%</div>
+    <div><strong>5. Cache Miss Rate:</strong> ${missRate.toFixed(2)}%</div>
+    <div><strong>6. Avg Memory Access Time:</strong> ${aveMemoryAccess.toFixed(2)} cycles</div>
+    <div><strong>7. Total Memory Access Time:</strong> ${current.totalCycles} cycles</div>
+  `;
+}
 
   // Test Case A: Sequential (0 to 2n-1 twice)
   document.getElementById("btn-seq").addEventListener("click", () => {
@@ -380,13 +377,16 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("back-step").disabled = false;
   });
 
-  document.getElementById("stop-reset").addEventListener("click", () => {
-    clearTraceLog();
+   document.getElementById("stop-reset").addEventListener("click", () => {
+    clearTraceLogSim();
     blockReset();
+    document.getElementById("stats-output").innerHTML = "";
+    index = 0;
 
     document.getElementById("submit-button").disabled = false;
+    document.getElementById("start-sim").disabled = false;
     document.getElementById("back-step").disabled = true;
     document.getElementById("forward-step").disabled = true;
     document.getElementById("stop-reset").disabled = true;
-  })
+  });
 });

@@ -1,6 +1,7 @@
-<!DOCTYPE html>
+<!<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cache Simulator</title>
     <link href="style.css" rel="stylesheet" type="text/css" media="all">
@@ -8,42 +9,87 @@
 </head>
 <body>
     <h2>Cache Simulator</h2>
-<div id="main-container">
-    <div id="main-memory-window">
-        <div class="section-header">Main Memory</div>
-    </div>
-    <div id="main-cache-window">
-        <div class="section-header">Cache Memory</div>
-        <div id="simulation-toolbar">
-            <div class="button" id="start-sim">
-                Start
-            </div>
-            <div class="button" id="pause-sim">
-                Pause
-            </div>
-            <div class="button" id="back-step">
-                Back
-            </div>
-            <div class="button" id="forward-step">
-                Next
-            </div>
-            <div class="button" id="stop-reset">
-                Stop
-            </div>
+    <div id="main-container">
+        <div id="main-memory-window">
+            <div class="section-header">Main Memory (1024 Blocks)</div>
+            <div id="memory-list"></div>
         </div>
-        <div id="block-simulation-window">
 
-        </div>
-        <div id="cache-parameter-toolbar">
-            
-                <form id="parameters">
-                    <label for="nword"># words in a block: 2^</label>
-                <input type="number" id="nword" name="nword" min="1">
-                <label for="nblock"># cache blocks: 2^</label>
-                <input type="number" id="nblock" name="nblock" min="2">
+        <div id="main-cache-window">
+            <div class="section-header">Cache Memory</div>
+            <div id="simulation-toolbar">
+                <button type="button" class="button" id="start-sim">Start</button>
+                <button type="button" class="button" id="pause-sim">Pause</button>
+                <button type="button" class="button" id="back-step">Back</button>
+                <button type="button" class="button" id="forward-step">Next</button>
+                <button type="button" class="button" id="stop-reset">Stop</button>
+            </div>
+
+            <div id="block-simulation-window"></div>
+
+            <div id="cache-parameter-toolbar">
+                <form name="parameters" id="parameters-form">
+                    <!-- Exponent Inputs -->
+                    <label for="nword">Block Size (2^x words, min x = 1):</label>
+                    <input type="number" id="nword" name="nword" min="1" value="4" required>
+
+                    <label for="nblock">Cache Blocks (2^n blocks, min n = 2):</label>
+                    <input type="number" id="nblock" name="nblock" min="2" value="4" required>
+
+                    <!-- Replacement Policy (Group 6: FA + LRU and FA + MRU) -->
+                    <label for="replacement-policy">Replacement Policy:</label>
+                    <select id="replacement-policy" name="replacementPolicy">
+                        <option value="LRU">Fully Associative (FA) + LRU</option>
+                        <option value="MRU">Fully Associative (FA) + MRU</option>
+                    </select>
+
+                    <!-- Read Policy -->
+                    <label for="read-policy">Read Policy:</label>
+                    <select id="read-policy" name="readPolicy">
+                        <option value="non-load-through">Non-Load-Through</option>
+                        <option value="load-through">Load-Through</option>
+                    </select>
+
+                    <!-- Timing Parameters (ns or clock cycles) -->
+                    <label for="cache-time">Cache Access Time (cycles):</label>
+                    <input type="number" id="cache-time" name="cacheTime" min="1" value="1" required>
+
+                    <label for="mem-time">Main Memory Access Time (cycles):</label>
+                    <input type="number" id="mem-time" name="memTime" min="1" value="10" required>
+
+                    <!-- View Mode Toggle -->
+                    <label for="view-mode">Display Mode:</label>
+                    <select id="view-mode" name="viewMode">
+                        <option value="step">Step-by-Step Trace</option>
+                        <option value="final">Final Snapshot</option>
+                    </select>
+
+                    <!-- Test Case Sequence Generators -->
+                    <div class="sequence-controls">
+                        <label for="access-sequence">Memory Block Access Sequence (0-1023):</label>
+                        <input type="text" id="access-sequence" name="accessSequence" placeholder="ex: 0, 1, 2..." required>
+                        <div class="preset-buttons">
+                            <button type="button" id="btn-seq">Generate Sequential</button>
+                            <button type="button" id="btn-mid">Generate Mid-Repeat</button>
+                            <button type="button" id="btn-rand">Generate Random</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submit-button">Initialize Simulation</button>
                 </form>
-                <button id="submit-button">Submit</button>
+            </div>
+
+    
+            <div id="stats-window">
+                <div class="section-header">Simulation Statistics</div>
+                <div id="stats-output"></div>
+            </div>
+
+            <div id="trace-log-window">
+                <div class="section-header">Memory Access Trace Log</div>
+                <div id="trace-log-output"></div>
+            </div>
         </div>
     </div>
-</div>
 </body>
+</html>
